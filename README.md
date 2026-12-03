@@ -1,8 +1,8 @@
 # AnyAuth
 
-<img src="https://cdn.altasci.com/library/logos/v2/altasci-opensource-banner.svg"
-     alt="logo"
-     style="width: 120px; height: auto; max-width: 100%;">
+![AltasCI Production Sync](https://img.shields.io/badge/AltasCI-Production%20Sync-007ec6?style=flat&labelColor=555555) 
+
+AltasCI Producion Sync表示这是一个生产开源项目，生产代码和开源代码保存同步，供第三方审计，但受限于CS证书的安全性，项目的部分产物（二进制，Docker镜像和编译产物等）无法提供签名和一致性保障。
 
 AnyAuth 是独立的多用户操作认证服务。业务后端通过 HTTPS 创建请求，用户在自己的 Android 上核对操作并确认，业务后端消费签名授权后执行原操作。支持确认、系统锁屏密码和强生物识别三个等级。
 
