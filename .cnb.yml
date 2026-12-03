@@ -1,0 +1,140 @@
+main:
+
+  push:
+    # ── 前端：构建 + 部署到 EdgeOne Pages ──
+    - name: 前端部署
+      docker:
+        image: node:24
+        volumes:
+          - /root/.npm
+      stages:
+        - name: 安装依赖
+          script: |
+            cd web/console
+            npm ci
+
+        - name: 构建打包
+          script: |
+            cd web/console
+            echo "VITE_API_BASE_URL=https://anyauth-api.altasci.com" > .env
+            echo "VITE_COMMIT_SHA=${CNB_COMMIT}" >> .env
+            npm run build
+
+        - name: Deploy to EdgeOne Pages
+          imports:
+            - https://cnb.cool/altasci/altasci-secrets/-/blob/main/third-party-services.yml
+          script: npx edgeone pages deploy ./web/console/dist/ -n altasci-anyauth -t $EDGEONE_API_TOKEN
+
+    # ── 后端：Docker 构建 + 部署到 S2 ──
+    - services:
+        - docker
+      stages:
+        - name: docker login
+          script: docker login -u ${CNB_TOKEN_USER_NAME} -p "${CNB_TOKEN}" ${CNB_DOCKER_REGISTRY}
+
+        - name: docker build
+          script: |
+            docker build \
+              -f Dockerfile \
+              -t ${CNB_DOCKER_REGISTRY}/${CNB_REPO_SLUG_LOWERCASE}:prod \
+              -t ${CNB_DOCKER_REGISTRY}/${CNB_REPO_SLUG_LOWERCASE}:${CNB_COMMIT} \
+              .
+
+        - name: docker push
+          script: |
+            docker push ${CNB_DOCKER_REGISTRY}/${CNB_REPO_SLUG_LOWERCASE}:prod
+            docker push ${CNB_DOCKER_REGISTRY}/${CNB_REPO_SLUG_LOWERCASE}:${CNB_COMMIT}
+
+        - name: 通过 ssh 部署后端
+          imports:
+            - https://cnb.cool/altasci/altasci-secrets/-/blob/main/altasci-server-auth.yml
+            - https://cnb.cool/altasci/altasci-secrets/-/blob/main/altasci-anyauth.yml
+          image: cnbcool/ssh
+          settings:
+            host:
+              - ${LD_S2_SSH_HOST}
+            username: ${LD_S2_SSH_USER}
+            key: ${LD_S2_SSH_PVKEY}
+            port: ${LD_S2_SSH_PORT}
+            command_timeout: 2m
+            script: |
+              set -euo pipefail
+              cd /root/
+
+              # 1. 登录镜像仓库
+              printf '%s\n' "${DEVOPS_ANYAUTH_DEPLOY_TOKEN}" | \
+                docker login \
+                  -u "${CNB_TOKEN_USER_NAME}" \
+                  --password-stdin "${CNB_DOCKER_REGISTRY}"
+
+              # 2. 拉取新镜像
+              docker pull "${CNB_DOCKER_REGISTRY}/${CNB_REPO_SLUG_LOWERCASE}:prod"
+
+              # 3. 同步baoctl
+              baoctl sync altasci-anyauth
+
+              # 4. 检查是否存在未处理的旧容器
+              if docker inspect altasci-anyauth-old >/dev/null 2>&1; then
+                echo "ERROR: backup container already exists" >&2
+                exit 1
+              fi
+
+              # 5. 停止并保留旧容器
+              if docker inspect altasci-anyauth >/dev/null 2>&1; then
+                docker stop altasci-anyauth
+
+                if ! docker rename altasci-anyauth altasci-anyauth-old; then
+                  docker start altasci-anyauth
+                  exit 1
+                fi
+              fi
+
+              # 6. 启动新容器
+              if docker run -d \
+                  --name altasci-anyauth \
+                  --network bridge \
+                  --restart unless-stopped \
+                  --add-host=host.docker.internal:host-gateway \
+                  --read-only \
+                  --tmpfs /tmp:rw,noexec,nosuid,size=32m \
+                  --cap-drop ALL \
+                  --security-opt no-new-privileges:true \
+                  --stop-timeout 30 \
+                  -p 5011:8000 \
+                  -e APP_ENV=production \
+                  --env-file /run/baoctl/altasci-anyauth.env \
+                  -e PUBLIC_URL=https://anyauth-api.altasci.com \
+                  -e 'ALLOWED_HOSTS=["anyauth-api.altasci.com"]' \
+                  -e 'WEB_ORIGINS=["https://anyauth.altasci.com"]' \
+                  -e SERVER_ISSUER=anyauth \
+                  -e SERVER_PRIVATE_KEY=/run/secrets/server-private.pem \
+                  -e SERVER_PUBLIC_KEY=/run/secrets/server-public.pem \
+                  -e "FORWARDED_ALLOW_IPS=$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')" \
+                  --mount type=bind,src=/opt/altasci-aaa/keys/server-private.pem,dst=/run/secrets/server-private.pem,readonly \
+                  --mount type=bind,src=/opt/altasci-aaa/keys/server-public.pem,dst=/run/secrets/server-public.pem,readonly \
+                  "${CNB_DOCKER_REGISTRY}/${CNB_REPO_SLUG_LOWERCASE}:prod" && \
+                  sleep 3 && \
+                  docker inspect -f '{{.State.Running}} {{.RestartCount}}' \
+                    altasci-anyauth | grep -qx 'true 0'; then
+
+                # 7. 启动成功，删除旧容器
+                if docker inspect altasci-anyauth-old >/dev/null 2>&1; then
+                  docker rm altasci-anyauth-old
+                fi
+
+                echo "Deployment successful"
+
+              else
+
+                # 8. 启动失败，恢复旧容器
+                echo "Deployment failed, rolling back" >&2
+
+                docker rm -f altasci-anyauth 2>/dev/null || true
+
+                if docker inspect altasci-anyauth-old >/dev/null 2>&1; then
+                  docker rename altasci-anyauth-old altasci-anyauth
+                  docker start altasci-anyauth
+                fi
+
+                exit 1
+              fi

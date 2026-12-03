@@ -1,0 +1,18 @@
+{
+    admin off
+    auto_https disable_redirects
+}
+https://{$PUBLIC_DOMAIN}:8443 {
+    tls /run/secrets/tls.crt /run/secrets/tls.key
+    request_body {
+        max_size 64KB
+    }
+    reverse_proxy api:8000 {
+        header_up X-Forwarded-Proto https
+    }
+}
+
+# Container liveness endpoint, available only inside the gateway.
+http://127.0.0.1:8081 {
+    respond /healthz/live "ok" 200
+}

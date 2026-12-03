@@ -1,0 +1,33 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.env
+.env.*
+!.env.example
+/var/
+*.pem
+*.sqlite*
+.coverage
+test-results/
+/dist/
+*.egg-info/
+
+/deploy/*.env
+
+# Frontend build dependencies and generated bundles
+**/node_modules/
+web/console/dist/
+src/anyauth/server/web/static/
+examples/node-web-client/public/index-*.js
+examples/node-web-client/public/LICENSE.txt
+examples/node-web-client/public/NOTICE.txt
+examples/node-web-client/public/Apache-2.0.txt
+
+# Public Android attestation roots are source assets, not signing secrets.
+!src/anyauth/server/trust/*.pem
+
+# Signing credentials and local release configuration
+*.jks
+*.keystore
+keystore.properties

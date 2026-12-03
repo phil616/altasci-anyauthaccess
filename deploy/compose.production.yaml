@@ -1,0 +1,94 @@
+name: anyauth-production
+services:
+  postgres:
+    image: postgres:17-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
+    environment:
+      POSTGRES_USER: anyauth_owner
+      POSTGRES_DB: anyauth
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks: [private]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U anyauth_owner -d anyauth']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+    mem_limit: 1g
+    cpus: 1.0
+    pids_limit: 128
+  api:
+    image: anyauth:1.0.0
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    environment:
+      FORWARDED_ALLOW_IPS: ${ANYAUTH_GATEWAY_IP:-10.231.83.10}
+      APP_ENV: production
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
+      PUBLIC_URL: https://${PUBLIC_DOMAIN:?Set PUBLIC_DOMAIN}
+      ALLOWED_HOSTS: '["${PUBLIC_DOMAIN}"]'
+      WEB_ORIGINS: '["https://${WEB_DOMAIN:-anyauth.example.com}"]'
+      SERVER_ISSUER: ${SERVER_ISSUER:?Set a stable issuer}
+      SERVER_PRIVATE_KEY: /run/secrets/server-private.pem
+      SERVER_PUBLIC_KEY: /run/secrets/server-public.pem
+      VERIFICATION_KEYS_DIR: /run/verification-keys
+      ENABLE_MOCK_AUTHENTICATION: 'false'
+      AUTO_MIGRATE: ${AUTO_MIGRATE:-true}
+      MIGRATION_TIMEOUT_SECONDS: ${MIGRATION_TIMEOUT_SECONDS:-300}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: ["/tmp:size=32m,mode=1777"]
+    networks: [private]
+    volumes:
+      - ${SECRETS_DIR}/server-private.pem:/run/secrets/server-private.pem:ro
+      - ${SECRETS_DIR}/server-public.pem:/run/secrets/server-public.pem:ro
+      - ${SECRETS_DIR}/verification-keys:/run/verification-keys:ro
+    mem_limit: 768m
+    cpus: 1.0
+    pids_limit: 128
+    stop_grace_period: 30s
+    depends_on:
+      postgres: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, python, -m, anyauth.server.healthcheck]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+  gateway:
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    user: '10001:10001'
+    environment:
+      PUBLIC_DOMAIN: ${PUBLIC_DOMAIN}
+    ports: ['443:8443']
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${SECRETS_DIR}/tls.crt:/run/secrets/tls.crt:ro
+      - ${SECRETS_DIR}/tls.key:/run/secrets/tls.key:ro
+    tmpfs: ["/data:size=16m,uid=10001,gid=10001", "/config:size=16m,uid=10001,gid=10001"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks:
+      private: {ipv4_address: "${ANYAUTH_GATEWAY_IP:-10.231.83.10}"}
+    depends_on:
+      api: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, wget, -q, --spider, http://127.0.0.1:8081/healthz/live]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 64
+networks:
+  private:
+    ipam:
+      config: [{subnet: "${ANYAUTH_SUBNET:-10.231.83.0/24}"}]
+volumes:
+  postgres_data:

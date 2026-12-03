@@ -1,0 +1,41 @@
+AnyAuth (AltasCI AnyAuthAccess)
+Copyright (C) 2026 @phil616 <omendecat@gmail.com>
+Source: https://github.com/phil616/altasci-anyauthaccess
+SPDX-License-Identifier: AGPL-3.0-or-later
+
+Unless a file or component carries a separate license notice, the original
+code, documentation, configuration, examples and assets in this repository
+are licensed under the GNU Affero General Public License, version 3 or
+(at your option) any later version.
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+The full license text is in LICENSE.
+
+Third-party materials
+---------------------
+Android template and teaching code retain their Apache-2.0 license and
+original Android Open Source Project copyright notices. This includes
+Gradle Wrapper and the template-derived build files, AppContainer.kt and
+the ViewModel pattern adapted in AuthViewModel.kt. See
+clients/android/UPSTREAM.md for exact sources, revisions and modifications,
+and LICENSES/Apache-2.0.txt for the upstream license text.
+AnyAuth additions and modifications are covered by AGPL-3.0-or-later;
+this does not replace the license on the upstream portions.
+
+The public Android attestation CA certificates in src/anyauth/server/trust/
+are third-party trust data and are not relicensed as original AnyAuth works.
+Their origin and fingerprints are recorded in that directory's README.md.
+
+External dependencies and remotely referenced resources retain their own
+licenses and copyright notices. This notice does not relicense them.

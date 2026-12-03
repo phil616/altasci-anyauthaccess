@@ -1,0 +1,57 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "altasci-anyauthaccess"
+version = "1.0.0"
+description = "Device-bound approval and operation authorization service"
+requires-python = ">=3.12"
+readme = "README.md"
+license = "AGPL-3.0-or-later"
+license-files = ["LICENSE", "NOTICE", "LICENSES/*.txt"]
+authors = [{ name = "@phil616", email = "omendecat@gmail.com" }]
+dependencies = [
+    "fastapi>=0.121,<1",
+    "uvicorn>=0.30,<1",
+    "sqlalchemy>=2.0,<2.1",
+    "psycopg[binary]>=3.2,<4",
+    "alembic>=1.14,<2",
+    "pydantic-settings>=2.6,<3",
+    "httpx>=0.28,<1",
+    "cryptography>=44",
+    "PyJWT>=2.10,<3",
+    "segno>=1.6,<2",
+    "asn1crypto>=1.5,<2",
+]
+
+[project.urls]
+Homepage = "https://github.com/phil616/altasci-anyauthaccess"
+Repository = "https://github.com/phil616/altasci-anyauthaccess"
+Issues = "https://github.com/phil616/altasci-anyauthaccess/issues"
+
+[project.scripts]
+anyauth = "anyauth.server.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8,<10", "ruff>=0.11", "playwright>=1.50", "pip-audit>=2.9"]
+
+[tool.hatch.build]
+artifacts = ["/src/anyauth/server/trust/**"]
+exclude = ["/src/anyauth/server/web/static/**"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/anyauth"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"migrations" = "anyauth/migrations"
