@@ -8,7 +8,7 @@
 
 工作流为 [android-release.yml](../.github/workflows/android-release.yml)。GitHub Release 只上传一个 `AnyAuth-v版本号-debug.apk`，不上传 wheel、镜像、前端、未签名 Release APK、校验清单或测试报告。SHA-256 和源提交写入发布说明。GitHub 自动提供的 Source code 归档是平台自带入口，不是工作流上传的附件。
 
-标签发布不会触发包含其他组件的 Checks 工作流；普通分支推送、PR 和手动 Checks 保留项目回归检查。发布流程只安装 Android 工具链并执行 `assembleDebug`、`testDebugUnitTest`、`lintDebug`，不安装或构建后端、前端及 Docker。
+GitHub Actions 仅处理 Android。推送到 `main`、发起 PR 或手动运行 [Checks](../.github/workflows/checks.yml) 时，执行 `assembleDebug`、`testDebugUnitTest` 和 `lintDebug`。发版对标签对应的提交执行同样的检查。两个工作流都在 `ubuntu-24.04` 上使用预装的 Android SDK Platform 37.0 和 Build Tools 37.0.0，并配置 JDK 25。Python、Web、数据库和镜像的检查与构建见下方本地命令及[开发指南](development.md)。
 
 ### 手动打标签并发版
 

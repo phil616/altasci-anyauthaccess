@@ -21,7 +21,7 @@ concurrency:
 jobs:
   build:
     name: Build and verify debug APK
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     outputs:
       tag: ${{ steps.version.outputs.tag }}
@@ -41,8 +41,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-      - name: Install Android SDK platform
-        run: sdkmanager 'platforms;android-37' 'build-tools;37.0.0'
       - name: Restore optional persistent debug signing key
         env:
           DEBUG_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
@@ -73,7 +71,7 @@ jobs:
   publish:
     name: Create tag and publish APK
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: write
