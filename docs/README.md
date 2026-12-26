@@ -11,7 +11,7 @@
 | Android 绑定、调试、构建 | [Android](../clients/android/README.md) |
 | 确认、密码、生物认证策略 | [认证等级](authentication-levels.md) |
 | 语言无关的业务集成与 Android 认证流程 | [接入指南](integration.md) |
-| 可运行的业务接入示例 | [Node 示例](../examples/node-web-client/README.md) |
+| 可运行的业务接入示例 | [Node 示例](../examples/node-web-client/README.md)、[Go 上游保护器](../examples/upstream-protector/README.md) |
 | 消息与验签、事务边界 | [协议](protocol.md)、[OpenAPI](openapi.json) |
 | 安全假设和未实现能力 | [安全边界](security.md) |
 | 修改源码、检查和测试 | [开发](development.md) |

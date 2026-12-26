@@ -1,0 +1,22 @@
+[Unit]
+Description=AnyAuth upstream protector
+After=network.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+LoadCredential=protector.json:/etc/upstream-protector/protector.json
+ExecStart=/usr/local/bin/upstream-protector serve --config %d/protector.json --idle-conns 128
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=35
+LimitNOFILE=65536
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

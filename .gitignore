@@ -31,3 +31,7 @@ examples/node-web-client/public/Apache-2.0.txt
 *.jks
 *.keystore
 keystore.properties
+
+# Local upstream protector credentials and binary
+protector.json
+/examples/upstream-protector/upstream-protector

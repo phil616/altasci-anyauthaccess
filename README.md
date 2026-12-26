@@ -6,7 +6,7 @@ AltasCI Production Sync表示这是一个生产开源项目，生产代码和开
 
 AnyAuth 是独立的多用户操作认证服务。业务后端通过 HTTPS 创建请求，用户在自己的 Android 上核对操作并确认，业务后端消费签名授权后执行原操作。支持确认、系统锁屏密码和强生物识别三个等级。
 
-默认不依赖 Google 服务，不查询外部证书吊销状态，不申请远程硬件证明。Android 使用本机 Keystore 和系统认证，服务端验证设备签名与等级绑定；可显式开启离线硬件证明校验。项目提供独立部署的 React/MUI Web 控制台、Python SDK 和真实 Node.js 接入示例，不提供 OIDC/SAML 即插即用登录。
+默认不依赖 Google 服务，不查询外部证书吊销状态，不申请远程硬件证明。Android 使用本机 Keystore 和系统认证，服务端验证设备签名与等级绑定；可显式开启离线硬件证明校验。项目提供独立部署的 React/MUI Web 控制台、Python SDK、Node.js 接入示例和 [Go 上游保护器](examples/upstream-protector/README.md)，不提供 OIDC/SAML 即插即用登录。
 
 当前版本 **1.0.0**，数据库初始化基线 **initial**。GitHub Release 仅发布 Android 调试 APK，支持推送 `v*` 标签或 Actions 手动打标签发版；详见 [发布说明](docs/release.md)。
 
@@ -45,6 +45,7 @@ assets/              LOGO 原始设计与资源说明
 web/console/         独立 Web 控制台，构建输出到本目录 dist/
 clients/android/     Android Compose 认证客户端
 examples/node-web-client/  HTTPS/JWS 业务接入示例
+examples/upstream-protector/  Go 反向代理与手机审批登录示例
 migrations/          完整初始化基线与后续数据库更新脚本
 scripts/             开发环境准备和发布检查
 docs/                使用、开发、接口和发布文档
